@@ -2,3 +2,4 @@
 tools/content.mjs
 tests/
 tools/update_part2.mjs
+tools/update_part1.mjs
