@@ -1,0 +1,3 @@
+# the first content in plain text, and tests that use it: local only
+tools/content.mjs
+tests/
