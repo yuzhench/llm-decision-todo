@@ -4,3 +4,4 @@ tests/
 tools/update_part2.mjs
 tools/update_part1.mjs
 tools/update_part2b.mjs
+tools/status.mjs
