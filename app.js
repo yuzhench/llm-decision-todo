@@ -58,7 +58,7 @@ function taskRow(i) {
   sel.onchange = () => { row.className = 'task ' + sel.value; set(i, 'status', sel.value); };
   const title = el('textarea', { className: 'title', rows: 1, value: t.title, ariaLabel: 'Task' }); title.oninput = () => grow(title); title.onchange = () => { const v = title.value.trim(); if (v) set(i, 'title', v); else title.value = cur(i).title; grow(title); };
   title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } };
-  const owner = el('input', { className: 'owner', value: t.owner || '', placeholder: 'Owner', maxLength: 40, ariaLabel: 'Owner' }); owner.onchange = () => set(i, 'owner', owner.value.trim());
+  const owner = el('input', { className: 'owner', value: t.owner || '', placeholder: 'Assignee', maxLength: 40, ariaLabel: 'Assignee: who is doing this task' }); owner.onchange = () => set(i, 'owner', owner.value.trim());
   const n = (t.notes || []).length, more = el('button', { className: 'more', textContent: n ? '💬 ' + n : '⋯', title: 'Notes', ariaLabel: n ? n + ' notes' : 'Add a note' });
   more.onclick = () => { expanded.has(i) ? expanded.delete(i) : expanded.add(i); row.replaceWith(taskRow(i)); document.querySelectorAll('.title').forEach(grow); };
   line.append(sel, title, owner, more); row.append(line);
