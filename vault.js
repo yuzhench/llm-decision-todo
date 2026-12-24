@@ -11,6 +11,12 @@ export async function seal(obj, key, salt) {
   const iv = C.getRandomValues(new Uint8Array(12));
   return { version: 1, salt, iv: b64(iv), ciphertext: b64(await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)))) };
 }
+// files kept next to the list (for example the prompt folder): 12-byte IV, then the AES-GCM ciphertext, same key as the list
+export async function sealBytes(bytes, key) {
+  const iv = C.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)), o = new Uint8Array(12 + c.length);
+  o.set(iv); o.set(c, 12); return o;
+}
+export const openBytes = (u, key) => C.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12));
 export const open = async (v, key) => JSON.parse(dec.decode(await C.subtle.decrypt({ name: 'AES-GCM', iv: un64(v.iv) }, key, un64(v.ciphertext))));
 // Two people can edit at the same time: for each task the newer edit of each field wins, and notes from both are kept.
 export function merge(a, b) {

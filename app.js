@@ -1,4 +1,4 @@
-import { derive, seal, open, merge, id, b64, un64 } from './vault.js';
+import { derive, seal, open, merge, id, b64, un64, openBytes } from './vault.js';
 const $ = s => document.querySelector(s), el = (t, p = {}, ...c) => { const n = Object.assign(document.createElement(t), p); n.append(...c); return n; };
 const STATUS = [['todo', 'To do'], ['doing', 'In progress'], ['done', 'Done']];
 let cfg, key, salt, state, saved = '', me = '', timer, busy = false, again = false, expanded = new Set();
@@ -71,11 +71,22 @@ function taskRow(i) {
   }
   return row;
 }
+// encrypted files in data/: fetched as they are and opened here with the team key
+async function download(f, b) {
+  const t = b.textContent; b.disabled = true; b.textContent = 'Downloading…';
+  try {
+    const r = await fetch(f.path + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw Error(r.status);
+    const url = URL.createObjectURL(new Blob([await openBytes(new Uint8Array(await r.arrayBuffer()), key)], { type: 'application/zip' }));
+    el('a', { href: url, download: f.save }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000); b.textContent = t;
+  } catch { b.textContent = 'Download failed. Try again.'; setTimeout(() => { b.textContent = t; }, 4000); }
+  b.disabled = false;
+}
 function render() {
   const a = document.activeElement, keep = a?.closest?.('.task')?.dataset.id, cls = a?.className, typed = a?.value, pos = a?.selectionStart;
   $('#who').textContent = 'Signed in as ' + me;
   $('#nav').replaceChildren(...state.parts.map(p => { const n = el('a', { href: '#' + p.id }, p.title); n.append(el('small', { textContent: tally(p) })); n.querySelector('small').dataset.count = p.id; return n; }));
-  $('#links').replaceChildren(...(state.links || []).filter(l => /^https:\/\//.test(l.url)).map(l => el('a', { href: l.url, target: '_blank', rel: 'noopener', textContent: l.name })));
+  $('#links').replaceChildren(...(state.links || []).filter(l => /^https:\/\//.test(l.url)).map(l => el('a', { href: l.url, target: '_blank', rel: 'noopener', textContent: l.name })),
+    ...(state.files || []).filter(f => /^data\/[\w.-]+$/.test(f.path)).map(f => { const b = el('button', { className: 'file', textContent: '⬇ ' + f.name, title: f.note || '' }); b.onclick = () => download(f, b); return b; }));
   $('#parts').replaceChildren(...state.parts.map(p => {
     const s = el('section', { className: 'part', id: p.id }, el('h2', {}, p.title + ' ', p.aside ? el('span', { textContent: '(' + p.aside + ')' }) : ''), el('p', { textContent: p.goal }));
     if (p.facts?.length) s.append(el('dl', { className: 'facts' }, ...p.facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])));
